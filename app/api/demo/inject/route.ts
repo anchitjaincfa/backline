@@ -75,6 +75,12 @@ export async function injectDemoFixture(params: InjectFixtureParams): Promise<In
         organization_id: organizationId,
         provider,
         auth_scheme: provider === "vapi" ? "vapi_bearer" : "retell_hmac_api_key",
+        // Placeholder bytes, not a real secret — satisfies the live_scheme_requires_secret /
+        // secret_columns_paired CHECK constraints on provider_connections. A fixture-injection
+        // connection is never meant to verify a real signature; the webhook routes already
+        // handle an undecryptable placeholder secret gracefully (a clear "not configured" 501).
+        webhook_secret_encrypted: Buffer.from([0]),
+        webhook_secret_iv: Buffer.from([0]),
         external_workspace_id: `demo-fixture-${provider}`,
       })
       .select("id, public_connection_id")
