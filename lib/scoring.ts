@@ -50,7 +50,7 @@ export function scoreCall(input: ScoringInput): ScoringResult {
       attributable_to: "voice_provider",
       evidence_type: "provider_field",
       provider_field_path: "provider_end_reason",
-      observed_value: call.provider_end_reason,
+      observed_value: call.provider_end_reason ?? undefined,
     });
     channel = "manual_call";
   }
