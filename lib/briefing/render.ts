@@ -82,8 +82,7 @@ export function buildBriefingHtml(
     dateLabel,
     count,
     totalAtRisk,
-    body: count === 0 ? renderAllCaughtUp() : sorted.map((c) => renderCaseCard(c, timezone)).join("
-"),
+    body: count === 0 ? renderAllCaughtUp() : sorted.map((c) => renderCaseCard(c, timezone)).join("\n"),
   });
 
   return { subject, html };
