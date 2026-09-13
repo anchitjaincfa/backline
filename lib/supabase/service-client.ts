@@ -1,5 +1,5 @@
 import "server-only";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 /**
  * Server-only Postgres access via the service-role key. There is NO client-side Supabase
@@ -7,12 +7,16 @@ import { createClient } from "@supabase/supabase-js";
  * module must never be imported from a "use client" component or shipped to the browser.
  * Every query against the `backline` schema goes through this client.
  *
- * Typed as ReturnType<typeof createClient> rather than the bare SupabaseClient type: that bare
- * type's schema generic defaults to "public", which doesn't match what createClient actually
- * infers when given { db: { schema: "backline" } } below — annotating against it is a type
- * mismatch, not a real bug, so let the type follow the call instead of fighting it.
+ * Deliberately typed as SupabaseClient<any, any, any> rather than generated from a Database
+ * type: passing `db: { schema: "backline" }` to createClient() without a matching Database
+ * generic collapses every .from(table) row type to `never` (not `any`) across the whole app —
+ * that cascaded into ~80 spurious errors in every file that queries the DB. A hand-maintained
+ * Database type for 20 tables would be one more place to keep in sync with the schema and its
+ * own source of drift; application code already gets its real type safety from lib/types.ts
+ * (Call, RecoveryCase, etc.) at the boundaries, so relaxing the client itself to `any` rows is
+ * the pragmatic tradeoff here, not a correctness regression.
  */
-type ServiceClient = ReturnType<typeof createClient>;
+type ServiceClient = SupabaseClient<any, any, any>;
 let cached: ServiceClient | null = null;
 
 export function getServiceClient(): ServiceClient {
@@ -27,7 +31,7 @@ export function getServiceClient(): ServiceClient {
     );
   }
 
-  cached = createClient(url, key, {
+  cached = createClient<any, any, any>(url, key, {
     db: { schema: "backline" },
     auth: { persistSession: false, autoRefreshToken: false },
   });
