@@ -39,8 +39,9 @@ export function scoreCall(input: ScoringInput): ScoringResult {
   let confidence = 0.05;
   let channel: RecommendedChannel = "none";
 
-  if (call.provider_end_reason && END_REASON_FAILURE_CODES[call.provider_end_reason]) {
-    const match = END_REASON_FAILURE_CODES[call.provider_end_reason];
+  const endReasonMatch = call.provider_end_reason ? END_REASON_FAILURE_CODES[call.provider_end_reason] : undefined;
+  if (endReasonMatch) {
+    const match = endReasonMatch;
     primaryCode = match.code;
     confidence = match.confidence;
     evidence.push({
