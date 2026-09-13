@@ -1,5 +1,6 @@
 import "server-only";
 import { getServiceClient } from "@/lib/supabase/service-client";
+import type { RecommendedChannel } from "@/lib/types";
 
 /**
  * Frozen analytics query contract (Codex round-3/4: agents must not add ad hoc SQL views or
@@ -135,4 +136,53 @@ export async function getBriefingCandidateCases(organizationId: string, cutoff: 
     .order("due_at", { ascending: true });
   if (error) throw new Error(error.message);
   return data ?? [];
+}
+
+/**
+ * Added for the analytics/briefing surface (Agent D): getBriefingCandidateCases only selects
+ * the columns a bare case list needs; the morning briefing also has to explain "why it's here"
+ * (the case's recommended_channel, plus its current call_assessment's failure code/confidence/
+ * excerpt). Kept as a separate lookup rather than widening getBriefingCandidateCases's own
+ * select, per this file's "never change an existing function's signature" rule.
+ */
+export async function getBriefingCaseEnrichment(organizationId: string, caseIds: string[]) {
+  const db = getServiceClient();
+  if (caseIds.length === 0) {
+    return {
+      recommendedChannelByCase: {} as Record<string, RecommendedChannel>,
+      assessmentByCall: {} as Record<string, { primaryFailureCode: string | null; failureConfidence: number; excerpt: string | null }>,
+    };
+  }
+
+  const { data: cases, error: casesError } = await db
+    .from("recovery_cases")
+    .select("id, call_id, recommended_channel")
+    .eq("organization_id", organizationId)
+    .in("id", caseIds);
+  if (casesError) throw new Error(casesError.message);
+
+  const callIds = (cases ?? []).map((c) => c.call_id);
+  const { data: assessments, error: assessmentsError } = await db
+    .from("call_assessments")
+    .select("call_id, primary_failure_code, failure_confidence, evidence")
+    .eq("organization_id", organizationId)
+    .eq("is_current", true)
+    .in("call_id", callIds.length ? callIds : ["00000000-0000-0000-0000-000000000000"]);
+  if (assessmentsError) throw new Error(assessmentsError.message);
+
+  const recommendedChannelByCase: Record<string, RecommendedChannel> = {};
+  for (const c of cases ?? []) recommendedChannelByCase[c.id] = c.recommended_channel;
+
+  const assessmentByCall: Record<string, { primaryFailureCode: string | null; failureConfidence: number; excerpt: string | null }> = {};
+  for (const a of assessments ?? []) {
+    const evidenceList = Array.isArray(a.evidence) ? a.evidence : [];
+    const firstWithExcerpt = evidenceList.find((e: { excerpt?: string }) => typeof e?.excerpt === "string");
+    assessmentByCall[a.call_id] = {
+      primaryFailureCode: a.primary_failure_code,
+      failureConfidence: a.failure_confidence ?? 0,
+      excerpt: firstWithExcerpt?.excerpt ?? null,
+    };
+  }
+
+  return { recommendedChannelByCase, assessmentByCall };
 }
