@@ -171,15 +171,16 @@ export async function deliverBriefing(params: DeliverBriefingParams): Promise<Me
   }
 
   try {
-    const { data: sendResult, error: sendError } = await resend.emails.send(
-      {
-        from: "Backline Briefing <onboarding@resend.dev>",
-        to: [destinationEmail],
-        subject,
-        html,
-      },
-      { idempotencyKey }
-    );
+    // Idempotency key goes in the request headers, not a second-argument options object —
+    // that's the actual pinned resend@4.0.1 CreateEmailOptions shape (the initial guess of a
+    // separate {idempotencyKey} options param doesn't exist on this SDK version's type).
+    const { data: sendResult, error: sendError } = await resend.emails.send({
+      from: "Backline Briefing <onboarding@resend.dev>",
+      to: [destinationEmail],
+      subject,
+      html,
+      headers: { "Idempotency-Key": idempotencyKey },
+    });
     if (sendError || !sendResult) {
       console.error("[deliverBriefing] Resend returned an error", sendError);
       return upsertDelivery({
