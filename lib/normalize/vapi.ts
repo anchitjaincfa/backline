@@ -27,8 +27,7 @@ export function normalizeVapiPayload(params: {
   const transcriptText =
     typeof analysis.summary === "string"
       ? (analysis.summary as string)
-      : transcriptSegments?.map((s) => `${s.role}: ${s.text}`).join("
-");
+      : transcriptSegments?.map((s) => `${s.role}: ${s.text}`).join("\n");
 
   const compliance = (call.compliance ?? (body as Record<string, unknown>).compliance ?? {}) as Record<
     string,
