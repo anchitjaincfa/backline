@@ -166,12 +166,13 @@ export async function transitionRecoveryCase(params: {
     throw new Error(`Invalid transition ${current.recovery_state} -> ${params.toState}`);
   }
 
-  const timestampField = {
+  const timestampFieldMap: Partial<Record<RecoveryState, string>> = {
     attempted: "first_attempt_at",
     reached: "reached_at",
     recovered: "recovered_at",
     unrecoverable: "closed_at",
-  }[params.toState];
+  };
+  const timestampField = timestampFieldMap[params.toState];
 
   const patch: Record<string, unknown> = { recovery_state: params.toState, version: current.version + 1 };
   if (timestampField) patch[timestampField] = new Date().toISOString();
