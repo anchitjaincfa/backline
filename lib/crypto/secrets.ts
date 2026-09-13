@@ -52,10 +52,16 @@ export function hashPayload(raw: string | Buffer): Buffer {
 }
 
 /**
- * Verifies a Retell webhook signature: HMAC-SHA256 over `${timestamp}.${rawBody}` using the
- * Retell-issued, webhook-capable API key as the signing secret. See
- * https://docs.retellai.com/features/secure-webhook — Retell checks a 5-minute timestamp
- * window; callers of this function must pass the raw, unparsed request body.
+ * Verifies a Retell webhook signature. FIXED (integration pass, post build-out — the original
+ * v1 implementation guessed the wrong wire format and would have rejected every real Retell
+ * request): per https://docs.retellai.com/features/secure-webhook, Retell sends ONE header,
+ * `X-Retell-Signature: v={unix_ms_timestamp},d={hex_hmac_digest}`, where
+ * digest = HMAC-SHA256(rawBody + timestamp) — direct string concatenation of the raw request
+ * body and the timestamp string, NOT `timestamp + "." + rawBody`, and the digest itself carries
+ * no "v1," prefix to strip. The caller (see app/api/webhooks/retell/[connectionId]/route.ts)
+ * parses that single header into {timestamp, digest} and passes them here as
+ * timestampHeader/signatureHeader — this function's job is just the HMAC comparison + the
+ * ~5-minute freshness window Retell's docs specify.
  */
 export function verifyRetellSignature(params: {
   rawBody: string;
@@ -73,9 +79,9 @@ export function verifyRetellSignature(params: {
   if (skewSeconds > maxSkewSeconds) return { valid: false, reason: "timestamp_out_of_window" };
 
   const { createHmac, timingSafeEqual } = require("node:crypto") as typeof import("node:crypto");
-  const expected = createHmac("sha256", signingSecret).update(`${timestampHeader}.${rawBody}`).digest("hex");
+  const expected = createHmac("sha256", signingSecret).update(rawBody + timestampHeader).digest("hex");
   const expectedBuf = Buffer.from(expected, "hex");
-  const actualBuf = Buffer.from(signatureHeader.replace(/^v1[,=]/, ""), "hex");
+  const actualBuf = Buffer.from(signatureHeader, "hex");
   if (expectedBuf.length !== actualBuf.length) return { valid: false, reason: "length_mismatch" };
   return { valid: timingSafeEqual(expectedBuf, actualBuf) };
 }
