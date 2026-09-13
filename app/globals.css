@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  /* Backline palette: deep slate/navy base ("the backline"), amber as the urgency/alert
+     signal (a dropped call demanding attention), green for recovered value, red reserved for
+     confirmed failures only so it doesn't get diluted. */
+  --color-ink-950: #05070d;
+  --color-ink-900: #0b0f1a;
+  --color-ink-800: #131a2b;
+  --color-ink-700: #1d2740;
+  --color-ink-600: #2b3757;
+  --color-ink-500: #445074;
+  --color-ink-400: #6b7797;
+  --color-ink-300: #9aa4bd;
+  --color-ink-200: #c6cddd;
+  --color-ink-100: #e6e9f1;
+  --color-ink-50: #f6f7fb;
+
+  --color-signal-500: #f5a524;
+  --color-signal-600: #d9860a;
+  --color-signal-100: #fdf1dc;
+
+  --color-recovered-500: #17a672;
+  --color-recovered-100: #dcf5ea;
+
+  --color-lost-500: #e0453f;
+  --color-lost-100: #fbe3e2;
+
+  --radius-card: 0.875rem;
+}
+
+:root {
+  color-scheme: light;
+  --bg: var(--color-ink-50);
+  --fg: var(--color-ink-900);
+  --card: #ffffff;
+  --border: var(--color-ink-100);
+  --muted: var(--color-ink-400);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: var(--color-ink-950);
+    --fg: var(--color-ink-50);
+    --card: var(--color-ink-900);
+    --border: var(--color-ink-700);
+    --muted: var(--color-ink-300);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: var(--color-ink-950);
+  --fg: var(--color-ink-50);
+  --card: var(--color-ink-900);
+  --border: var(--color-ink-700);
+  --muted: var(--color-ink-300);
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
