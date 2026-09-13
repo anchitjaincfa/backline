@@ -13,7 +13,7 @@ import type { Vertical } from "@/lib/types";
 export async function getCurrentOrganizationId(): Promise<string | null> {
   const cookieStore = await cookies();
   const raw = cookieStore.get(DEMO_SESSION_COOKIE)?.value;
-  const demoSessionId = verifySessionCookie(raw);
+  const demoSessionId = await verifySessionCookie(raw);
   if (!demoSessionId) return null;
 
   const db = getServiceClient();
@@ -67,5 +67,5 @@ export async function bootstrapDemoSession(vertical: Vertical, ttlMinutes = 120)
   // separate cron job wired up for this v1 (see backline.cleanup_expired_demo_sessions()).
   if (Math.random() < 0.05) void db.rpc("cleanup_expired_demo_sessions");
 
-  return { cookieValue: signSessionCookie(session.id), organizationId: newOrgId as string };
+  return { cookieValue: await signSessionCookie(session.id), organizationId: newOrgId as string };
 }
